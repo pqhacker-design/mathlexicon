@@ -19,6 +19,7 @@ import {
   PanelLeftClose,
   KeyRound
 } from 'lucide-react';
+import { PWAInstallButton } from '../common/PWAInstallButton';
 
 export type ActiveView =
   | 'home'
@@ -253,8 +254,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
         })}
       </nav>
 
-      {/* User API Key Configuration & Quick Access to PDF book */}
+      {/* PWA Install, User API Key Configuration & Quick Access to PDF book */}
       <div className="p-3 border-t border-slate-200 dark:border-slate-800 space-y-2.5">
+        <PWAInstallButton variant="sidebar" onAfterClick={onCloseMobile} />
+
         {onOpenApiKeyModal && (
           <button
             type="button"

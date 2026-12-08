@@ -20,6 +20,9 @@ import { HistoryView } from './components/views/HistoryView';
 import { DataManagementView } from './components/views/DataManagementView';
 import { TermDetailModal } from './components/modals/TermDetailModal';
 import { ApiKeyModal } from './components/modals/ApiKeyModal';
+import { PWAInstallButton } from './components/common/PWAInstallButton';
+import { OfflineIndicator } from './components/common/OfflineIndicator';
+import { VisitorCounter } from './components/common/VisitorCounter';
 import { DictionaryTerm } from './types/dictionary';
 import { ThcsGradeNumber } from './types/thcsCurriculum';
 import { DictionaryStorage } from './services/dictionaryStorage';
@@ -180,17 +183,20 @@ export default function App() {
                 <span>Menu</span>
               </button>
 
-              <button
-                type="button"
-                onClick={() => setIsApiKeyModalOpen(true)}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold shadow-2xs cursor-pointer whitespace-nowrap"
-              >
-                <KeyRound className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
-                <span>API Key:</span>
-                <span className={userHasApiKey ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400'}>
-                  {userHasApiKey ? 'Đã lưu' : 'Chưa nhập'}
-                </span>
-              </button>
+              <div className="flex items-center gap-1.5">
+                <PWAInstallButton variant="compact" />
+                <button
+                  type="button"
+                  onClick={() => setIsApiKeyModalOpen(true)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold shadow-2xs cursor-pointer whitespace-nowrap"
+                >
+                  <KeyRound className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
+                  <span>API Key:</span>
+                  <span className={userHasApiKey ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400'}>
+                    {userHasApiKey ? 'Đã lưu' : 'Chưa nhập'}
+                  </span>
+                </button>
+              </div>
             </div>
 
             {isDesktopSidebarHidden && (
@@ -211,6 +217,8 @@ export default function App() {
                 </div>
 
                 <div className="flex items-center gap-2">
+                  <PWAInstallButton variant="compact" />
+
                   <button
                     type="button"
                     onClick={() => setIsApiKeyModalOpen(true)}
@@ -322,15 +330,18 @@ export default function App() {
                 </div>
               </div>
 
-              <div className="flex items-center gap-2 sm:justify-end">
-                <Phone className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                <span>ĐT, Zalo:</span>
-                <a
-                  href="tel:0913117321"
-                  className="font-bold text-blue-600 dark:text-blue-400 hover:underline"
-                >
-                  0913117321
-                </a>
+              <div className="flex flex-col sm:items-end gap-1.5">
+                <div className="flex items-center gap-2 sm:justify-end">
+                  <Phone className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                  <span>ĐT, Zalo:</span>
+                  <a
+                    href="tel:0913117321"
+                    className="font-bold text-blue-600 dark:text-blue-400 hover:underline tabular-nums"
+                  >
+                    0913117321
+                  </a>
+                </div>
+                <VisitorCounter />
               </div>
             </div>
           </footer>
@@ -351,6 +362,9 @@ export default function App() {
         isOpen={isApiKeyModalOpen}
         onClose={() => setIsApiKeyModalOpen(false)}
       />
+
+      {/* Offline Status Notice */}
+      <OfflineIndicator />
     </div>
   );
 }
