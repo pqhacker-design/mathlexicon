@@ -1,5 +1,5 @@
 import { GoogleGenAI, Type } from '@google/genai';
-import { ApiRequest, ApiResponse, getHeaderValue, getJsonBody, requireMethod } from './httpTypes';
+import { ApiRequest, ApiResponse, getHeaderValue, getJsonBody, requireMethod } from './httpTypes.js';
 
 // Extract and validate user-provided Gemini API key from request header.
 // This app intentionally does NOT read or use any shared server-side GEMINI_API_KEY.

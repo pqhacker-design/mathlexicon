@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { ApiRequest, ApiResponse, requireMethod } from './httpTypes';
+import { ApiRequest, ApiResponse, requireMethod } from './httpTypes.js';
 
 const TOTAL_VISITS_KEY = 'mathlexicon:visits:total';
 

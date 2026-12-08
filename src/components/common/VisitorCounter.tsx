@@ -29,12 +29,34 @@ function loadCachedStats(): VisitStats | null {
 
 export const VisitorCounter: React.FC = () => {
   const [stats, setStats] = useState<VisitStats | null>(() => loadCachedStats());
+  const [isLoading, setIsLoading] = useState<boolean>(() => loadCachedStats() === null);
 
   useEffect(() => {
     let cancelled = false;
 
+    const fetchVisitStats = async (method: 'GET' | 'POST') => {
+      const res = await fetch('/api/visits', {
+        method,
+        cache: 'no-store',
+        headers: { Accept: 'application/json' },
+      });
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
+      }
+      const contentType = res.headers.get('content-type') || '';
+      if (!contentType.includes('application/json')) {
+        throw new Error('Non-JSON response');
+      }
+      return (await res.json()) as {
+        totalVisits?: number;
+        todayVisits?: number;
+        persistent?: boolean;
+      };
+    };
+
     const syncVisits = async () => {
       if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        if (!cancelled) setIsLoading(false);
         return;
       }
 
@@ -42,40 +64,55 @@ export const VisitorCounter: React.FC = () => {
       try {
         alreadyCounted = sessionStorage.getItem(SESSION_COUNTED_KEY) === '1';
       } catch {
-        // Fallback to GET if sessionStorage is unavailable
         alreadyCounted = true;
       }
 
-      try {
-        const res = await fetch('/api/visits', {
-          method: alreadyCounted ? 'GET' : 'POST',
-          headers: { Accept: 'application/json' },
-        });
-        if (!res.ok) return;
+      const method: 'GET' | 'POST' = alreadyCounted ? 'GET' : 'POST';
 
-        const data = (await res.json()) as {
-          totalVisits?: number;
-          todayVisits?: number;
-        };
-
-        if (typeof data.totalVisits === 'number' && !cancelled) {
-          const nextStats: VisitStats = {
-            totalVisits: data.totalVisits,
-            todayVisits: typeof data.todayVisits === 'number' ? data.todayVisits : 0,
-          };
-          setStats(nextStats);
-          try {
-            if (!alreadyCounted) {
-              sessionStorage.setItem(SESSION_COUNTED_KEY, '1');
-            }
-            localStorage.setItem(CACHED_VISITS_KEY, JSON.stringify(nextStats));
-          } catch {
-            // Ignore storage write errors
+      let data: { totalVisits?: number; todayVisits?: number; persistent?: boolean } | null = null;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          data = await fetchVisitStats(method);
+          break;
+        } catch {
+          if (attempt === 0) {
+            await new Promise((r) => setTimeout(r, 800));
           }
         }
-      } catch {
-        // Silently retain cached value when offline
       }
+
+      if (cancelled) return;
+
+      if (data && typeof data.totalVisits === 'number') {
+        const cached = loadCachedStats();
+        const serverTotal = Math.max(0, data.totalVisits);
+        const serverToday = typeof data.todayVisits === 'number' ? Math.max(0, data.todayVisits) : 0;
+
+        // When persistent storage (Upstash Redis / local store) is active, always trust server truth.
+        // When running on ephemeral serverless memory prior to linking Redis, avoid jumping backward on cold starts.
+        const nextStats: VisitStats =
+          data.persistent === false && cached
+            ? {
+                totalVisits: Math.max(serverTotal, cached.totalVisits + (alreadyCounted ? 0 : 1)),
+                todayVisits: Math.max(serverToday, cached.todayVisits + (alreadyCounted ? 0 : 1)),
+              }
+            : {
+                totalVisits: serverTotal,
+                todayVisits: serverToday,
+              };
+
+        setStats(nextStats);
+        try {
+          if (!alreadyCounted) {
+            sessionStorage.setItem(SESSION_COUNTED_KEY, '1');
+          }
+          localStorage.setItem(CACHED_VISITS_KEY, JSON.stringify(nextStats));
+        } catch {
+          // Ignore storage write errors
+        }
+      }
+
+      setIsLoading(false);
     };
 
     syncVisits();
@@ -83,10 +120,6 @@ export const VisitorCounter: React.FC = () => {
       cancelled = true;
     };
   }, []);
-
-  if (!stats) {
-    return null;
-  }
 
   return (
     <div
@@ -97,10 +130,10 @@ export const VisitorCounter: React.FC = () => {
       <span>
         Lượt truy cập:{' '}
         <strong className="font-semibold text-slate-800 dark:text-slate-100">
-          {stats.totalVisits.toLocaleString('vi-VN')}
+          {stats ? stats.totalVisits.toLocaleString('vi-VN') : isLoading ? '…' : '—'}
         </strong>
       </span>
-      {stats.todayVisits > 0 && (
+      {stats && stats.todayVisits > 0 && (
         <>
           <span aria-hidden="true">·</span>
           <span>
